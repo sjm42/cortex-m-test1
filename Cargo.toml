@@ -2,37 +2,41 @@
 
 [package]
 authors = ["Sami J. Mäkinen <sjm@iki.fi>"]
-edition = "2021"
+edition = "2024"
 readme = "README.md"
 name = "cortex-m-test1"
-version = "0.3.1"
+version = "1.0.0"
 
 
 [features]
 stm32f103 = []
-stm32f411 = []
+stm32f401 = ["dep:stm32f4", "stm32f4/stm32f401"]
+stm32f411 = ["dep:stm32f4", "stm32f4/stm32f411"]
 nrf52840 = []
 
 # default = ["blue_pill"]
 default = ["nrf52840_dongle"]
 
-blue_pill = ["stm32f103", "stm32f1"]
-black_pill = ["stm32f411", "stm32f4"]
-nucleo_f411 = ["stm32f411", "stm32f4"]
-nrf52840_dongle = ["nrf52840", "nrf52840-pac"]
-nrf52840_dk = ["nrf52840", "nrf52840-pac"]
+blue_pill = ["stm32f103", "dep:stm32f1"]
+black_pill = ["stm32f411"]
+black_pill_f401 = ["stm32f401"]
+nucleo_f401 = ["stm32f401"]
+nucleo_f411 = ["stm32f411"]
+nrf52840_dongle = ["nrf52840", "dep:nrf52840-pac"]
+nrf52840_dongle_sd = ["nrf52840", "dep:nrf52840-pac"]
+nrf52840_dk = ["nrf52840", "dep:nrf52840-pac"]
 
 
 [dependencies.stm32f1]
 optional = true
-version = "0.15"
+version = "0.16"
 features = ["stm32f103", "rt"]
 
 
 [dependencies.stm32f4]
 optional = true
-version = "0.15"
-features = ["stm32f411", "rt"]
+version = "0.16"
+features = ["rt"]
 
 
 [dependencies.nrf52840-pac]
@@ -42,9 +46,9 @@ features = ["rt"]
 
 
 [dependencies]
-cortex-m = "0.7"
+cortex-m = { version = "0.7", features = ["critical-section-single-core"] }
 cortex-m-rt = "0.7"
-panic-halt = "0.2"
+panic-halt = "1.0"
 
 
 # this lets you use `cargo fix`!

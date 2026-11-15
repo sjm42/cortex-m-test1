@@ -1,39 +1,57 @@
-//! This build script copies the `memory.x` file from the crate root into
-//! a directory where the linker can always find it at build time.
-//! For many projects this is optional, as the linker always searches the
-//! project root directory -- wherever `Cargo.toml` is. However, if you
-//! are using a workspace or have a more complicated build setup, this
-//! build script becomes required. Additionally, by requesting that
-//! Cargo re-run the build script whenever `memory.x` is changed,
-//! updating `memory.x` ensures a rebuild of the application with the
-//! new memory settings.
+//! Select exactly one board and supply its linker memory map.
 
-use std::env;
-use std::fs::File;
-use std::io::Write;
-use std::path::PathBuf;
+use std::{env, fs, path::PathBuf};
 
 fn main() {
-    let mut memory_x = None;
-    if let Some(_feature) = env::var_os("CARGO_FEATURE_STM32F103") {
-        memory_x = Some(include_bytes!("memory-stm32f103.x").to_vec());
-    } else if let Some(_feature) = env::var_os("CARGO_FEATURE_STM32F411") {
-        memory_x = Some(include_bytes!("memory-stm32f411.x").to_vec());
-    } else if let Some(_feature) = env::var_os("CARGO_FEATURE_NRF52840_DONGLE") {
-        memory_x = Some(include_bytes!("memory-nrf52840-dongle.x").to_vec());
-    } else if let Some(_feature) = env::var_os("CARGO_FEATURE_NRF52840_DK") {
-        memory_x = Some(include_bytes!("memory-nrf52840-dk.x").to_vec());
-    }
+    let boards = [
+        ("BLUE_PILL", "memory-stm32f103.x", "thumbv7m-none-eabi"),
+        ("BLACK_PILL", "memory-stm32f411.x", "thumbv7em-none-eabihf"),
+        (
+            "BLACK_PILL_F401",
+            "memory-stm32f401.x",
+            "thumbv7em-none-eabihf",
+        ),
+        (
+            "NUCLEO_F401",
+            "memory-stm32f401re.x",
+            "thumbv7em-none-eabihf",
+        ),
+        ("NUCLEO_F411", "memory-stm32f411.x", "thumbv7em-none-eabihf"),
+        (
+            "NRF52840_DONGLE",
+            "memory-nrf52840-dongle.x",
+            "thumbv7em-none-eabihf",
+        ),
+        (
+            "NRF52840_DONGLE_SD",
+            "memory-nrf52840-dongle-sd.x",
+            "thumbv7em-none-eabihf",
+        ),
+        (
+            "NRF52840_DK",
+            "memory-nrf52840-dk.x",
+            "thumbv7em-none-eabihf",
+        ),
+    ];
+    let selected: Vec<_> = boards
+        .iter()
+        .filter(|(feature, _, _)| env::var_os(format!("CARGO_FEATURE_{feature}")).is_some())
+        .collect();
+    assert_eq!(
+        selected.len(),
+        1,
+        "Select exactly one board feature; use --no-default-features --features <board>"
+    );
+    let (_, memory, target) = selected[0];
+    assert_eq!(
+        env::var("TARGET").unwrap(),
+        *target,
+        "Wrong Rust target for the selected board; use ./build <board> b"
+    );
 
-    // Put `memory.x` in our output directory and ensure it's
-    // on the linker search path.
-    let out = &PathBuf::from(env::var_os("OUT_DIR").unwrap());
-    File::create(out.join("memory.x"))
-        .unwrap()
-        .write_all(&memory_x.unwrap())
-        .unwrap();
-
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    fs::copy(memory, out.join("memory.x")).expect("Cannot copy board memory map");
     println!("cargo:rustc-link-search={}", out.display());
-    println!("cargo:rerun-if-changed=memory.x");
+    println!("cargo:rerun-if-changed={memory}");
     println!("cargo:rerun-if-changed=build.rs");
 }

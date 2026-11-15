@@ -1,0 +1,10 @@
+/* Match test2's S140 application layout; no SoftDevice is installed here. */
+SOFTDEV_SZ = 156K;
+DFU_SZ = 128K;
+SOFTDEV_RAM = 44K;
+
+MEMORY
+{
+  FLASH : ORIGIN = 0x00000000 + SOFTDEV_SZ, LENGTH = 1024K - SOFTDEV_SZ - DFU_SZ
+  RAM   : ORIGIN = 0x20000000 + SOFTDEV_RAM, LENGTH = 256K - SOFTDEV_RAM
+}

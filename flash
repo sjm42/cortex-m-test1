@@ -1,13 +1,5 @@
-#!/bin/sh
-set -e
-set -x
-cargo build --release
-
-# for nucleo F411
-cargo flash --chip STM32F411RETx --release
-
-# for blue pill
-# cargo flash --chip STM32F103C8 --release
-
-exit 0
-# EOF
+#!/bin/bash
+# Use the same board selection and SWD settings as the build helper.
+set -euo pipefail
+cd -- "$(dirname -- "$0")"
+exec ./build "${1:-r}" f
